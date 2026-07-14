@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KonveyQuote — Conveyancing Quotation Generator</title>
+<style>
+  :root{
+    --ink:#1e2a38; --muted:#5a6a7d; --faint:#8a97a8;
+    --line:#dde4ec; --soft:#f2f5f9; --bg:#e9edf2;
+    --navy:#14263c; --accent:#c9a45c;
+    --green:#2e7d4f; --red:#b3392e;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:14px}
+
+  /* ============ App chrome ============ */
+  .topbar{background:var(--navy);color:#fff;padding:12px 24px;display:flex;align-items:center;justify-content:space-between}
+  .topbar .brand{font-weight:700;letter-spacing:.4px;font-size:16px}
+  .topbar .brand em{color:var(--accent);font-style:normal}
+  .topbar .brand small{display:block;font-size:10px;font-weight:400;color:#9fb0c3;letter-spacing:1.6px;text-transform:uppercase}
+  .topbar .actions{display:flex;gap:10px}
+  button{font:inherit;cursor:pointer;border:none;border-radius:6px}
+  .btn-primary{background:var(--accent);color:var(--navy);font-weight:700;padding:9px 18px}
+  .btn-primary:hover{filter:brightness(1.07)}
+  .btn-ghost{background:transparent;color:#c6d2e0;border:1px solid #3a506b;padding:9px 14px}
+  .btn-ghost:hover{color:#fff;border-color:#5f7893}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+
+  .layout{display:grid;grid-template-columns:400px 1fr;gap:0;height:calc(100vh - 58px)}
+  @media(max-width:980px){.layout{grid-template-columns:1fr;height:auto}}
+
+  /* ============ Form panel ============ */
+  .panel{background:#fff;border-right:1px solid var(--line);overflow-y:auto;padding:20px 22px 60px}
+  details{border:1px solid var(--line);border-radius:8px;margin-bottom:12px;background:#fff}
+  details[open]{box-shadow:0 1px 4px rgba(20,38,60,.06)}
+  summary{list-style:none;cursor:pointer;padding:11px 14px;font-size:11px;font-weight:700;letter-spacing:1.4px;text-transform:uppercase;color:var(--navy);display:flex;align-items:center;gap:8px}
+  summary::-webkit-details-marker{display:none}
+  summary::before{content:"";width:8px;height:8px;border-right:1.5px solid var(--accent);border-bottom:1.5px solid var(--accent);transform:rotate(-45deg);transition:transform .15s}
+  details[open] summary::before{transform:rotate(45deg)}
+  .fields{padding:2px 14px 14px}
+  label{display:block;font-size:10px;text-transform:uppercase;letter-spacing:1px;color:var(--faint);margin:10px 0 3px}
+  input,select{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:6px;font:inherit;color:var(--ink);background:#fff}
+  input[type=color]{padding:2px;height:36px}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .row3{display:grid;grid-template-columns:2fr 1fr auto;gap:8px;align-items:end}
+  .hint{font-size:11px;color:var(--faint);margin-top:4px}
+
+  .item-row{display:grid;grid-template-columns:1fr 86px 30px;gap:6px;margin-top:6px;align-items:center}
+  .item-row input{padding:7px 8px;font-size:13px}
+  .del{background:var(--soft);color:var(--red);font-weight:700;height:30px;border-radius:6px}
+  .del:hover{background:#f6e3e1}
+  .add-line{margin-top:10px;background:var(--soft);color:var(--navy);font-weight:600;padding:8px 12px;width:100%;border:1px dashed var(--line)}
+  .add-line:hover{background:#e8eef5}
+  textarea{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:6px;font:inherit;resize:vertical;min-height:64px}
+  .toggle{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:13px;color:var(--ink)}
+  .toggle input{width:auto}
+
+  /* ============ Preview panel ============ */
+  .preview-wrap{overflow-y:auto;padding:26px;display:flex;justify-content:center;align-items:flex-start}
+  .sheet{background:#fff;width:794px;min-height:1123px;box-shadow:0 4px 24px rgba(20,38,60,.18);flex-shrink:0;
+    font-size:12.5px;line-height:1.45;color:var(--ink)}
+  @media(max-width:980px){.sheet{transform:scale(.82);transform-origin:top center}}
+
+  .q-header{background:var(--q-navy,#14263c);color:#fff;padding:34px 64px 28px;display:flex;justify-content:space-between;align-items:flex-start}
+  .q-firm{font-size:23px;font-weight:700;letter-spacing:.5px}
+  .q-firm em{color:var(--q-accent,#c9a45c);font-style:normal}
+  .q-tag{font-size:10px;letter-spacing:2.4px;text-transform:uppercase;color:#9fb0c3;margin-top:4px}
+  .q-contact{text-align:right;font-size:10.5px;color:#c6d2e0;line-height:1.7}
+  .q-contact strong{color:#fff}
+  .q-strip{background:var(--q-accent,#c9a45c);color:var(--q-navy,#14263c);padding:12px 64px;display:flex;justify-content:space-between;align-items:baseline}
+  .q-strip h1{font-size:15px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase}
+  .q-strip .ref{font-size:11px;font-weight:600}
+  .q-body{padding:0 64px 30px}
+
+  .q-meta{display:flex;gap:16px;margin:26px 0 22px}
+  .q-box{flex:1;border:1px solid var(--line);border-radius:5px;padding:10px 14px}
+  .q-box .l{font-size:8.5px;text-transform:uppercase;letter-spacing:1.4px;color:var(--faint);margin-bottom:3px}
+  .q-box .v{font-size:13px;font-weight:600}
+  .q-box .s{font-size:10.5px;color:var(--muted)}
+
+  .q-body h2{font-size:10.5px;text-transform:uppercase;letter-spacing:2px;color:var(--q-navy,#14263c);border-bottom:1.5px solid var(--q-accent,#c9a45c);padding-bottom:5px;margin:20px 0 8px}
+  .q-table{width:100%;border-collapse:collapse}
+  .q-table th{text-align:left;font-size:9px;text-transform:uppercase;letter-spacing:1.4px;color:var(--faint);border-bottom:1px solid var(--line);padding:0 12px 5px}
+  .q-table td{padding:7px 12px;font-size:12.5px}
+  .q-table .num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .q-table tr.line td{border-bottom:.6px solid #edf1f6}
+  .q-table tr.sub td{font-weight:600;border-top:1px solid var(--line);background:#f7f9fc}
+  .q-table tr.grand td{background:var(--q-navy,#14263c);color:#fff;font-weight:700;font-size:14.5px;padding:11px 12px}
+  .q-table tr.grand td .note{font-size:9.5px;font-weight:400;color:#9fb0c3}
+
+  .q-notice{background:#fbf6ec;border-left:4px solid var(--q-accent,#c9a45c);padding:10px 14px;font-size:11px;color:#4c4433;margin-top:18px;border-radius:0 5px 5px 0}
+  .q-notice strong{color:var(--q-navy,#14263c)}
+  .q-foot{margin-top:24px;border-top:1px solid var(--line);padding-top:9px;font-size:9px;color:var(--faint);text-align:center;line-height:1.6}
+  .q-validity{margin-top:16px;display:flex;justify-content:space-between;align-items:center;font-size:10.5px;color:var(--muted)}
+  .q-badge{background:#eef3f9;border:1px solid #d3deea;border-radius:12px;padding:4px 12px;font-weight:600;color:var(--q-navy,#14263c)}
+
+  /* ============ Print ============ */
+  @media print{
+    @page{size:A4;margin:0}
+    body{background:#fff}
+    .topbar,.panel,.print-hint{display:none!important}
+    .layout{display:block;height:auto}
+    .preview-wrap{padding:0;overflow:visible}
+    .sheet{width:auto;min-height:auto;box-shadow:none;transform:none}
+  }
+  @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand">Konvey<em>Quote</em><small>Client quotations for conveyancing firms</small></div>
+  <div class="actions">
+    <button class="btn-ghost" onclick="loadSample()">Reload sample</button>
+    <button class="btn-primary" onclick="window.print()">Print / Save as PDF</button>
+  </div>
+</div>
+
+<div class="layout">
+  <!-- ================= FORM ================= -->
+  <div class="panel">
+
+    <details open>
+      <summary>Firm branding</summary>
+      <div class="fields">
+        <div class="row2">
+          <div><label for="firmA">Firm name — first word(s)</label><input id="firmA" value="Harper"></div>
+          <div><label for="firmB">Accent word</label><input id="firmB" value="Grant"></div>
+        </div>
+        <label for="firmTag">Tagline</label><input id="firmTag" value="Solicitors & Estate Agents">
+        <label for="firmAddr">Address</label><input id="firmAddr" value="12 Hope Street, Glasgow G2 6AB">
+        <div class="row2">
+          <div><label for="firmTel">Telephone</label><input id="firmTel" value="0141 000 0000"></div>
+          <div><label for="firmEmail">Email</label><input id="firmEmail" value="property@harpergrant.co.uk"></div>
+        </div>
+        <div class="row2">
+          <div><label for="colNavy">Primary colour</label><input type="color" id="colNavy" value="#14263c"></div>
+          <div><label for="colAccent">Accent colour</label><input type="color" id="colAccent" value="#c9a45c"></div>
+        </div>
+      </div>
+    </details>
+
+    <details open>
+      <summary>Quotation details</summary>
+      <div class="fields">
+        <div class="row2">
+          <div><label for="qRef">Reference</label><input id="qRef" value=""></div>
+          <div><label for="qDate">Date</label><input type="date" id="qDate"></div>
+        </div>
+        <div class="row2">
+          <div><label for="qClient">Client name</label><input id="qClient" value="Mr Ifedayo Ojo"></div>
+          <div>
+            <label for="qType">Transaction</label>
+            <select id="qType">
+              <option>Residential Purchase</option>
+              <option>Residential Sale</option>
+              <option>Sale & Purchase</option>
+              <option>Remortgage</option>
+            </select>
+          </div>
+        </div>
+        <div class="row2">
+          <div><label for="qPrice">Purchase price (£)</label><input type="number" id="qPrice" value="180000" min="0" step="500"></div>
+          <div><label for="qValid">Valid for (days)</label><input type="number" id="qValid" value="21" min="1"></div>
+        </div>
+      </div>
+    </details>
+
+    <details open>
+      <summary>Legal fee</summary>
+      <div class="fields">
+        <div class="row2">
+          <div><label for="feeAmt">Fixed legal fee (£)</label><input type="number" id="feeAmt" value="450" min="0" step="5"></div>
+          <div><label for="vatRate">VAT rate (%)</label><input type="number" id="vatRate" value="20" min="0" step="0.5"></div>
+        </div>
+        <label for="feeDesc">Fee description</label>
+        <input id="feeDesc" value="All conveyancing work from offer to settlement and registration">
+      </div>
+    </details>
+
+    <details open>
+      <summary>Additional costs & outlays</summary>
+      <div class="fields">
+        <div id="items"></div>
+        <button class="add-line" onclick="addItem()">+ Add line item</button>
+        <p class="hint">Amounts are shown as entered (gross). Delete a row with ✕.</p>
+      </div>
+    </details>
+
+    <details>
+      <summary>Notes & footer</summary>
+      <div class="fields">
+        <div class="toggle"><input type="checkbox" id="lbttOn" checked><label for="lbttOn" style="margin:0;text-transform:none;letter-spacing:0;font-size:13px;color:var(--ink)">Show LBTT notice</label></div>
+        <label for="lbttText">LBTT notice text</label>
+        <textarea id="lbttText">Land & Buildings Transaction Tax (LBTT) is not included in this quotation. Any LBTT due depends on the purchase price and your personal circumstances — we will confirm the exact figure once your offer is accepted.</textarea>
+        <label for="footText">Footer small print</label>
+        <textarea id="footText">This estimate is based on the information available at the date of issue and assumes a standard residential transaction. Additional work outside the scope of this quotation will be discussed and agreed with you before any further fees are incurred.</textarea>
+      </div>
+    </details>
+
+  </div>
+
+  <!-- ================= PREVIEW ================= -->
+  <div class="preview-wrap">
+    <div class="sheet" id="sheet">
+      <div class="q-header">
+        <div>
+          <div class="q-firm" id="pFirm"></div>
+          <div class="q-tag" id="pTag"></div>
+        </div>
+        <div class="q-contact" id="pContact"></div>
+      </div>
+      <div class="q-strip">
+        <h1 id="pTitle"></h1>
+        <div class="ref" id="pRef"></div>
+      </div>
+      <div class="q-body">
+        <div class="q-meta">
+          <div class="q-box"><div class="l">Prepared for</div><div class="v" id="pClient"></div><div class="s" id="pType"></div></div>
+          <div class="q-box"><div class="l">Date of quotation</div><div class="v" id="pDate"></div><div class="s" id="pValid"></div></div>
+          <div class="q-box"><div class="l">Estimate total</div><div class="v" id="pGrandTop"></div><div class="s" id="pPriceNote"></div></div>
+        </div>
+
+        <h2>Our Fees</h2>
+        <table class="q-table">
+          <tr><th>Description</th><th class="num">Amount</th></tr>
+          <tr class="line"><td>Fixed legal fee — <span id="pTypeInline"></span><br><span style="color:var(--muted);font-size:10.5px" id="pFeeDesc"></span></td><td class="num" id="pFee"></td></tr>
+          <tr class="line"><td id="pVatLabel"></td><td class="num" id="pVat"></td></tr>
+          <tr class="sub"><td>Total fees including VAT</td><td class="num" id="pFeeTotal"></td></tr>
+        </table>
+
+        <h2>Additional Costs & Outlays</h2>
+        <table class="q-table">
+          <tr><th>Description</th><th class="num">Amount</th></tr>
+          <tbody id="pItems"></tbody>
+          <tr class="sub"><td>Total additional costs</td><td class="num" id="pItemsTotal"></td></tr>
+          <tr class="grand"><td>Estimate total <span class="note" id="pGrandNote"></span></td><td class="num" id="pGrand"></td></tr>
+        </table>
+
+        <div class="q-notice" id="pLbtt"></div>
+
+        <div class="q-validity">
+          <div>Questions about this quote? Call us on <strong id="pTelInline"></strong> — we're happy to talk it through.</div>
+          <div class="q-badge" id="pBadge"></div>
+        </div>
+
+        <div class="q-foot" id="pFoot"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const gbp = new Intl.NumberFormat('en-GB',{style:'currency',currency:'GBP'});
+let items = [];
+
+const SAMPLE_ITEMS = [
+  ["Electronic ID verification (per person)", 21],
+  ["Telegraphic transfer", 54],
+  ["Advance notice (incl. outlay to Registers of Scotland)", 80],
+  ["Registers of Scotland — Disposition", 400],
+  ["Registers of Scotland — Standard Security", 80],
+  ["Registration costs", 120],
+  ["Lender charge — Lloyds", 252],
+  ["Preparation of LBTT return", 120],
+  ["Enhanced AML checks", 120],
+  ["Post and incidentals", 60],
+];
+
+function newRef(){
+  const y = new Date().getFullYear();
+  return "PQ-" + y + "-" + String(Math.floor(1000 + Math.random()*9000));
+}
+
+function el(id){ return document.getElementById(id); }
+
+function addItem(desc = "", amt = ""){
+  items.push({desc, amt});
+  renderItems();
+  render();
+}
+function removeItem(i){
+  items.splice(i,1);
+  renderItems();
+  render();
+}
+function renderItems(){
+  const wrap = el('items');
+  wrap.innerHTML = "";
+  items.forEach((it, i) => {
+    const row = document.createElement('div');
+    row.className = 'item-row';
+    const d = document.createElement('input');
+    d.placeholder = 'Description'; d.value = it.desc;
+    d.addEventListener('input', e => { items[i].desc = e.target.value; render(); });
+    const a = document.createElement('input');
+    a.type = 'number'; a.min = '0'; a.step = '1'; a.placeholder = '£'; a.value = it.amt;
+    a.addEventListener('input', e => { items[i].amt = e.target.value; render(); });
+    const x = document.createElement('button');
+    x.className = 'del'; x.textContent = '✕'; x.title = 'Remove line';
+    x.addEventListener('click', () => removeItem(i));
+    row.append(d, a, x);
+    wrap.appendChild(row);
+  });
+}
+
+function render(){
+  // Branding
+  el('pFirm').innerHTML = escapeHtml(el('firmA').value) + " <em>" + escapeHtml(el('firmB').value) + "</em>";
+  el('pTag').textContent = el('firmTag').value;
+  el('pContact').innerHTML = escapeHtml(el('firmAddr').value) + "<br><strong>" + escapeHtml(el('firmTel').value) + "</strong><br>" + escapeHtml(el('firmEmail').value);
+  el('pTelInline').textContent = el('firmTel').value;
+  document.documentElement.style.setProperty('--q-navy', el('colNavy').value);
+  document.documentElement.style.setProperty('--q-accent', el('colAccent').value);
+
+  // Quote details
+  const type = el('qType').value;
+  el('pTitle').textContent = "Fixed Fee Quotation — " + type;
+  el('pRef').textContent = "Ref: " + el('qRef').value;
+  el('pClient').textContent = el('qClient').value;
+  el('pTypeInline').textContent = type.toLowerCase();
+  const price = parseFloat(el('qPrice').value) || 0;
+  el('pType').textContent = price ? type + " · " + gbp.format(price).replace(/\.00$/,'') : type;
+  el('pPriceNote').textContent = "Fees, VAT & additional costs" + (el('lbttOn').checked ? " (excl. LBTT)" : "");
+
+  const dt = el('qDate').value ? new Date(el('qDate').value + "T00:00") : new Date();
+  el('pDate').textContent = dt.toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'});
+  const vd = parseInt(el('qValid').value)||21;
+  el('pValid').textContent = "Valid for " + vd + " days";
+  el('pBadge').textContent = "Valid for " + vd + " days";
+
+  // Fees
+  const fee = parseFloat(el('feeAmt').value)||0;
+  const rate = parseFloat(el('vatRate').value)||0;
+  const vat = Math.round(fee*rate)/100;
+  el('pFee').textContent = gbp.format(fee);
+  el('pVatLabel').textContent = "VAT at " + rate + "%";
+  el('pVat').textContent = gbp.format(vat);
+  el('pFeeTotal').textContent = gbp.format(fee+vat);
+  el('pFeeDesc').textContent = el('feeDesc').value;
+
+  // Items
+  const tb = el('pItems');
+  tb.innerHTML = "";
+  let itemsTotal = 0;
+  items.forEach(it => {
+    const amt = parseFloat(it.amt)||0;
+    itemsTotal += amt;
+    const tr = document.createElement('tr');
+    tr.className = 'line';
+    const td1 = document.createElement('td'); td1.textContent = it.desc || "—";
+    const td2 = document.createElement('td'); td2.className='num'; td2.textContent = gbp.format(amt);
+    tr.append(td1,td2);
+    tb.appendChild(tr);
+  });
+  el('pItemsTotal').textContent = gbp.format(itemsTotal);
+  const grand = fee + vat + itemsTotal;
+  el('pGrand').textContent = gbp.format(grand);
+  el('pGrandTop').textContent = gbp.format(grand);
+  el('pGrandNote').textContent = el('lbttOn').checked ? " — excluding LBTT (see note below)" : "";
+
+  // Notes
+  const lbtt = el('pLbtt');
+  if(el('lbttOn').checked && el('lbttText').value.trim()){
+    lbtt.style.display = '';
+    const txt = el('lbttText').value;
+    const boldEnd = txt.indexOf(')') > -1 && txt.indexOf(')') < 60 ? txt.indexOf(')')+1 : Math.min(txt.indexOf(' ', 40), 60);
+    lbtt.innerHTML = "<strong>" + escapeHtml(txt.slice(0, boldEnd)) + "</strong>" + escapeHtml(txt.slice(boldEnd));
+  } else {
+    lbtt.style.display = 'none';
+  }
+  el('pFoot').innerHTML = escapeHtml(el('firmA').value + " " + el('firmB').value) + " " + escapeHtml(el('firmTag').value)
+    + " · " + escapeHtml(el('firmAddr').value) + " · " + escapeHtml(el('firmEmail').value)
+    + "<br>" + escapeHtml(el('footText').value);
+}
+
+function escapeHtml(s){
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function loadSample(){
+  items = SAMPLE_ITEMS.map(([desc,amt]) => ({desc, amt}));
+  el('qRef').value = newRef();
+  el('qDate').value = new Date().toISOString().slice(0,10);
+  renderItems();
+  render();
+}
+
+// Re-render on any form input
+document.querySelector('.panel').addEventListener('input', render);
+document.querySelector('.panel').addEventListener('change', render);
+
+loadSample();
+</script>
+
+<div class="demo-credit" style="position:fixed;bottom:14px;left:22px;font-size:11.5px;color:#5a6a7d;background:#ffffffd9;border:1px solid #dde4ec;border-radius:20px;padding:6px 14px;backdrop-filter:blur(4px);z-index:50">
+  Demo by <strong style="color:#14263c">Makhaniel Innovations</strong> ·
+  <a href="mailto:ifedayo.ojo@makhaniel.com?subject=KonveyQuote%20for%20our%20firm" style="color:#b58a3e;font-weight:600;text-decoration:none">Get this for your firm →</a>
+</div>
+<style>@media print{.demo-credit{display:none!important}}</style>
+</body>
+</html>
